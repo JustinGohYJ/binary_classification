@@ -19,16 +19,18 @@ def main() -> None:
     # print(user_type)
     # epoch = validate_user_num(int, 1, 999, "Enter a suitable epochs")
     # learning_rate = validate_user_num(float, 0.0001, 1, "Choose the learning rate")
-    data_split = validate_user_datasplit()
-
+    name = sys.argv[1]
+    # data_split = validate_user_datasplit()
+    data_split = [70,20,10]
     not_pizza_path = Path("not_pizza_resized")
     pizza_path = Path("pizza_resized")
     
     samples = data.build_samples([not_pizza_path, pizza_path])
     train, val, test = data.build_split(samples, data_split)
+
     epoch = 50
     batch_size = 32
-    W, B = mlp.init_network(12288, 200, 100, 1)
+    W, B = mlp.init_network(4096, 150, 80, 1)
     optimizer = mlp.Momentum(W, B, beta=0.9)
     
     train_losses = []
@@ -40,7 +42,7 @@ def main() -> None:
     for i in range(epoch):
         # train
         W, B = mlp.full_pass(
-            train, W, B, 0.001, batch_size, optimizer, drouput=0.2
+            train, W, B, 0.001, batch_size, optimizer, dropout=0.1
         )
         # to be fair we judge it after updates
         avg_train_loss, train_accuracy = mlp.evaluate(train, W, B)
@@ -67,15 +69,26 @@ def main() -> None:
     W, B = best_W, best_B
     print(f"Best epoch: {best_epoch} (validation loss: {best_val_loss:.3f})")
 
-    graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path="lin-bestweigth50shrinked.png")
+    graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path=f"lin-{name}.png")
 
     # confusion matrix on best weights
     true_labels, predicted_labels = mlp.obtain_predictions(test, W, B)
     graph.plot_confusion_matrix(
         true_labels,
         predicted_labels,
-        save_path="conf-bestweigh50shrinked.png",
+        save_path=f"conf-{name}.png",
     )
+
+    # classify each image in the local test set with the best validation weights
+    test_data_path = Path("test_data")
+    for image_path in sorted(
+        test_data_path.glob("*.png"),
+        key=lambda path: (path.stem[0], int(path.stem[1:])),
+    ):
+        image = np.expand_dims(mlp.img_input(image_path), axis=0)
+        _, activations, _ = mlp.forward_propagation(image, W, B)
+        prediction = "pizza" if activations[-1][0, 0] >= 0.5 else "not pizza"
+        print(f"{image_path.stem}: {prediction}")
 
 
 # validate ranged user input for int/float
