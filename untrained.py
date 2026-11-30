@@ -27,13 +27,14 @@ def main() -> None:
     
     samples = data.build_samples([not_pizza_path, pizza_path])
     train, val, test = data.build_split(samples, data_split)
-    epoch = 30
+    epoch = 100
     batch_size = 32
     W, B = mlp.init_network(12288, 100, 64, 1)
     optimizer = mlp.Momentum(W, B, beta=0.9)
     
     train_losses = []
     val_losses = []
+
     for i in range(epoch):
         # train
         W, B = mlp.full_pass(
@@ -57,7 +58,7 @@ def main() -> None:
     print(f"Final Test Loss: {avg_test_loss:.3f}")
     print(f"Final Test Accuracy: {test_accuracy:.2%}")
 
-    graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path="lin-bestweigth50shrinked.png")
+    graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path="lin-justdelete.png")
 
 
 # validate ranged user input for int/float

@@ -11,6 +11,7 @@ def duo_line_graph(
 ):
     x_vals = list(x_range)
     plt.figure(figsize=(8, 4.5))
+    
     plt.plot(
         x_vals, train_losses, color="tab:blue", linewidth=2,
         marker="o", markersize=5, label="training loss"
@@ -29,4 +30,3 @@ def duo_line_graph(
     plt.tight_layout()
     if save_path is not None:
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
-    plt.show()
