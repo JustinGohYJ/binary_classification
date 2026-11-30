@@ -210,13 +210,11 @@ def run_mini_batch(batch, w, b, learning_rate, optimizer):
     mlp_size = len(w)
     batch_dw = [np.zeros_like(layer) for layer in w]
     batch_db = [np.zeros_like(layer) for layer in b]
-    batch_loss = 0.0
 
     # for each image
     for path, label in batch:
         x = img_input(path)
         z, a = forward_propagation(x, w, b)
-        batch_loss += obtain_loss(label, a[-1])
         dw, db = back_propagation(x, w, b, z, a, label)
 
         for layer in range(mlp_size):
