@@ -4,9 +4,6 @@ def duo_line_graph(
     x_range,
     train_losses,
     val_losses,
-    title="loss curve",
-    xlabel="epoch",
-    ylabel="loss",
     save_path=None,
 ):
     x_vals = list(x_range)
@@ -21,12 +18,13 @@ def duo_line_graph(
         marker="o", markersize=5, label="validation loss"
     )
 
-    plt.title(title)
-    plt.xlabel(xlabel)
-    plt.ylabel(ylabel)
+    plt.title("Training vs Validation Loss")
+    plt.xlabel("epoch")
+    plt.ylabel("loss")
     plt.grid(True, linestyle="--", alpha=0.6)
     plt.legend(loc="best")
     
     plt.tight_layout()
     if save_path is not None:
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
+    plt.show()
