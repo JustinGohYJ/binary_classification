@@ -29,7 +29,7 @@ def main() -> None:
     train, val, test = data.build_split(samples, data_split)
     epoch = 100
     batch_size = 32
-    W, B = mlp.init_network(12288, 100, 64, 1)
+    W, B = mlp.init_network(12288, 128, 32, 1)
     optimizer = mlp.Momentum(W, B, beta=0.9)
     
     train_losses = []
