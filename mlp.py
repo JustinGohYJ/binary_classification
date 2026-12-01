@@ -7,6 +7,7 @@ import colour
 import os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from time import perf_counter
 
 EULER = 2.718281828459045
 CPU_THREADS = os.cpu_count() or 1
@@ -68,8 +69,8 @@ def load_batch(batch):
 
     X = np.stack(images)
     # column vector
-    Y = np.array(labels).reshape(-1. 1)
-
+    Y = np.array(labels).reshape(-1, 1)
+    
     return X, Y
 
 
@@ -99,23 +100,20 @@ def init_network(*layers):
 
 # applies relu to all except last
 def forward_propagation(x, w, b):
-    Z = []
-    A = []
+    mlp_size = len(w)
+    Z = [None] * mlp_size
+    A = [None] * mlp_size
+    prev_a = None
 
-    for i in range(len(w)): 
-        if i == 0: 
-            prev_a = x
-        else:
-            prev_a = A[-1]
+    for i in range(mlp_size):
+        prev_a = A[i - 1] if i !=0 else x 
         
-        z = np.dot(prev_a, w[i]) + b[i]
-        if i == len(w) - 1:
-            a = sigmoid(z) 
+        Z[i] = np.dot(prev_a, w[i]) + b[i]
+
+        if i == mlp_size - 1:
+            A[i] = sigmoid(Z[i]) 
         else:
-            a = relu(z)
-        
-        Z.append(z)
-        A.append(a)
+            A[i] = relu(Z[i])
 
     return Z, A
 
@@ -138,44 +136,30 @@ def obtain_loss(label, pred) -> float:
 # ai = sig(zi)
 # y = label
 def back_propagation(x, w, b, z, a, y):
-    d_z = []
-    d_w = []
-    d_b = []
+    mlp_size = len(w)
+    d_z = [None] * mlp_size
+    d_w = [None] * mlp_size
 
     # last layer delta
-    d_last_z = a[-1] - y
-    d_last_w = np.dot(a[-2].T, d_last_z)
-    d_last_b = d_last_z
+    d_z[-1] = a[-1] - y
+    d_w[-1] = np.dot(a[-2].T, d_z[-1])
 
-    d_z.append(d_last_z)
-    d_w.append(d_last_w)
-    d_b.append(d_last_b)
-    
     # hidden layer delta, not including the first
-    for i in range (-2, len(w) * -1, -1):
-        d_i_a = np.dot(d_z[0], w[(i + 1)].T)
-        d_i_z = np.multiply(d_i_a, delta_relu(z[i]))
+    for i in range(-2, -mlp_size, -1):
+        d_i_a = np.dot(d_z[i + 1], w[i + 1].T)
+        d_z[i] = np.multiply(d_i_a, delta_relu(z[i]))
 
-        d_i_w = np.dot(a[i-1].T, d_i_z)
-        d_i_b = d_i_z
-
-        d_z.insert(0, d_i_z)
-        d_w.insert(0, d_i_w)
-        d_b.insert(0, d_i_b)
+        d_w[i] = np.dot(a[i-1].T, d_z[i])
 
     # first layer
-    d_first_a = np.dot(d_z[0], w[1].T)
-    d_first_z = np.multiply(d_first_a, delta_relu(z[0]))
+    d_first_a = np.dot(d_z[1], w[1].T)
+    d_z[0] = np.multiply(d_first_a, delta_relu(z[0]))
 
     #reshape input from 1d array to 2d array column vector 
-    x = x.reshape(-1, 1)
-    d_first_w = np.dot(x, d_first_z)
-    d_first_b = d_first_z
+    d_w[0] = np.dot(x.T, d_z[0])
 
-    d_w.insert(0, d_first_w)
-    d_b.insert(0, d_first_b)
-
-    return d_w, d_b
+    # d_z will be identical to d_b
+    return d_w, d_z
 
 
 # not used
@@ -232,28 +216,17 @@ def full_pass(train, w, b, learning_rate, batch_size, optimizer):
 
 
 def run_mini_batch(batch, w, b, learning_rate, optimizer):
-    mlp_size = len(w)
-    batch_dw = [np.zeros_like(layer) for layer in w]
-    batch_db = [np.zeros_like(layer) for layer in b]
-    batch_loss = 0.0
+    batch_size = len(batch)
 
-    # for each image
-    for path, label in batch:
-        x = img_input(path)
-        z, a = forward_propagation(x, w, b)
-        batch_loss += obtain_loss(label, a[-1])
-        dw, db = back_propagation(x, w, b, z, a, label)
 
-        for layer in range(mlp_size):
-            batch_dw[layer] += dw[layer]
-            batch_db[layer] += db[layer]
-
-    # last batch can be smaller, used len()
-    for layer in range(mlp_size):
-        batch_dw[layer] /= len(batch)
-        batch_db[layer] /= len(batch)
-
-    w, b = optimizer.update(batch_dw, batch_db, w, b, learning_rate)
+    x, label = load_batch(batch)
+    z, a = forward_propagation(x, w, b)
+    dw, db = back_propagation(x, w, b, z, a, label)
+    dw = [dw_layer / batch_size for dw_layer in dw]
+    db = [np.mean(db_layer, axis=0) for db_layer in db]
+    
+    
+    w, b = optimizer.update(dw, db, w, b, learning_rate)
     return w, b
 
 
