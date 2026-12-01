@@ -3,10 +3,13 @@ from pathlib import Path
 
 import numpy as np
 import math
-import data
+import colour
+import os
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 EULER = 2.718281828459045
+CPU_THREADS = os.cpu_count() or 1
 
 # for sigmoid
 def xavier_init(fan_in, fan_out) -> float:
@@ -25,17 +28,17 @@ def sigmoid(val) -> np.array:
     return (0.5 * (1 + np.tanh(0.5 * val)))
 
 
-def delta_sigmoid(val) -> np.array:
+def delta_sigmoid(val_a) -> np.array:
     #element wise multiplication
-    return val * (1 - val)
+    return val_a * (1 - val_a)
 
 
 def relu(val) -> np.array:
     return np.maximum(0, val)
 
 
-def delta_relu(val) -> np.array:
-    return val > 0
+def delta_relu(val_z) -> np.array:
+    return val_z > 0
 
 
 # Return 1d matrix of pixels of size (size x size x 3)
@@ -48,6 +51,27 @@ def img_input(path) -> np.arary:
     pixels = pixels / 255
 
     return pixels
+
+def load_batch(batch):
+    '''
+    this has the sole purpose of turning
+    1d matrix -> 2d matrix 
+    with each image and label stacking on top of each other
+    by changing the way mini batch work, 
+    they can be run concurrently 
+    '''
+    img_paths = [path for path, label in batch]
+    labels = [label for path, label in batch]
+
+    with ThreadPoolExecutor(max_workers=CPU_THREADS) as executor:
+        images = list(executor.map(img_input, img_paths))
+
+    X = np.stack(images)
+    # column vector
+    Y = np.array(labels).reshape(-1. 1)
+
+    return X, Y
+
 
 # he init for all except last
 def init_network(*layers):
@@ -202,7 +226,8 @@ def full_pass(train, w, b, learning_rate, batch_size, optimizer):
             end="",
             flush=True,
         )
-    print()
+    
+    print(f'\r{colour.CLEAR}', end="")
     return w, b
 
 
@@ -264,3 +289,17 @@ def obtain_accuracy(labels, predictions):
         correct += (guess == label)
 
     return correct / len(labels)
+
+def obtain_prediction(samples, w, b):
+    labels = []
+    predictions = []
+    
+    for path, label in samples:
+        x = img_input(path)
+        z, a = forward_propagation(x, w, b)
+        prediction = (a[-1].item(0, 0) >= 0.5)
+        
+        labels.append(label)
+        predictions.append(prediction)
+
+    return labels, predictions

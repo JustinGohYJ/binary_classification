@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix
 
 def duo_line_graph(
     x_range,
@@ -30,3 +31,22 @@ def duo_line_graph(
     plt.tight_layout()
     if save_path is not None:
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
+
+def plt_confusion_matrix(
+    label,
+    pred,
+    title="Test Confusion Matrix",
+    labels=["pizza", "not pizza"],
+    save_path=None,
+):
+    cm = confusion_matrix(label, pred)
+    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=labels)
+
+    fig, ax = plt.subplots(figsize=(6, 5))
+    disp.plot(cmap=plt.cm.Blues, ax=ax, colorbar=True)
+
+    ax.set_title(title)
+    plt.tight_layout()
+    if save_path is not None:
+        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+    plt.show()
