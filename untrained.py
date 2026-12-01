@@ -19,7 +19,8 @@ def main() -> None:
     # print(user_type)
     # epoch = validate_user_num(int, 1, 999, "Enter a suitable epochs")
     # learning_rate = validate_user_num(float, 0.0001, 1, "Choose the learning rate")
-    data_split = validate_user_datasplit()
+    # data_split = validate_user_datasplit()
+    data_split = [70, 20, 10]
 
     # temp hard code
     not_pizza_path = Path("not_pizza_resized")
@@ -27,7 +28,7 @@ def main() -> None:
     
     samples = data.build_samples([not_pizza_path, pizza_path])
     train, val, test = data.build_split(samples, data_split)
-    epoch = 1
+    epoch = 100
     batch_size = 32
     W, B = mlp.init_network(12288, 100, 64, 1)
     optimizer = mlp.Momentum(W, B, beta=0.9)

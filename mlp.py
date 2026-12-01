@@ -7,7 +7,6 @@ import colour
 import os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-from time import perf_counter
 
 EULER = 2.718281828459045
 CPU_THREADS = os.cpu_count() or 1
@@ -191,18 +190,21 @@ class Momentum:
 
 # training loss calculated after
 def full_pass(train, w, b, learning_rate, batch_size, optimizer):
-    
+
     random.shuffle(train)
 
     train_amt = len(train)
     total_batches = math.ceil(train_amt / batch_size)
 
-    # enumerate just for print
+    X_train, labels_train = load_batch(train)
+
+
     for batch_number, start in enumerate(range(0, train_amt, batch_size)):
-        batch = train[start:(start + batch_size)]
-        
+        X_batch = X_train[start:start + batch_size]
+        labels_batch = labels_train[start:start + batch_size]
+
         w, b = run_mini_batch(
-            batch, w, b, learning_rate, optimizer
+            X_batch, labels_batch, w, b, learning_rate, optimizer
         )
 
         print(
@@ -210,25 +212,22 @@ def full_pass(train, w, b, learning_rate, batch_size, optimizer):
             end="",
             flush=True,
         )
-    
-    print(f'\r{colour.CLEAR}', end="")
+        
     return w, b
 
 
-def run_mini_batch(batch, w, b, learning_rate, optimizer):
-    batch_size = len(batch)
+def run_mini_batch(x, label, w, b, learning_rate, optimizer):
+    batch_size = len(x)
 
-
-    x, label = load_batch(batch)
     z, a = forward_propagation(x, w, b)
     dw, db = back_propagation(x, w, b, z, a, label)
-    dw = [dw_layer / batch_size for dw_layer in dw]
-    db = [np.mean(db_layer, axis=0) for db_layer in db]
     
-    
-    w, b = optimizer.update(dw, db, w, b, learning_rate)
-    return w, b
+    dw = [layer / batch_size for layer in dw]
+    db = [np.mean(layer, axis=0) for layer in db]
 
+    w, b = optimizer.update(dw, db, w, b, learning_rate)
+
+    return w, b
 
 # evaluate average loss and accuracy
 def evaluate(samples, w, b):
