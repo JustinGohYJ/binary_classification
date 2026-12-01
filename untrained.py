@@ -30,8 +30,7 @@ def main() -> None:
     train, val, test = data.build_split(samples, data_split)
     epoch = 100
     batch_size = 32
-    W, B = mlp.init_network(12288, 100, 64, 1)
-    optimizer = mlp.Momentum(W, B, beta=0.9)
+    treshold = 0.5
     
     train_losses = []
     val_losses = []
@@ -41,18 +40,26 @@ def main() -> None:
     best_W = None
     best_B = None
 
+    print("Loading network & data", flush=True, end="")
+    W, B = mlp.init_network(12288, 100, 64, 1)
+    optimizer = mlp.Momentum(W, B, beta=0.9)
+    input_train, labels_train = mlp.load_batch(train)
+    input_val, labels_val = mlp.load_batch(val)
+    print(f"\r{colour.CLEAR}", end="")
 
     for i in range(epoch):
         # train
         W, B = mlp.full_pass(
-            train, W, B, 0.001, batch_size, optimizer
+            input_train, 
+            labels_train, 
+            W, B, 0.001, batch_size, optimizer
         )
         # judge it after updates
-        avg_train_loss, train_accuracy = mlp.evaluate(train, W, B)
+        avg_train_loss, train_accuracy = mlp.evaluate(input_train, labels_train, W, B, treshold)
         train_losses.append(avg_train_loss)
 
         # val loss
-        avg_val_loss, val_accuracy = mlp.evaluate(val, W, B)
+        avg_val_loss, val_accuracy = mlp.evaluate(input_val, labels_val, W, B, treshold)
         val_losses.append(avg_val_loss)
 
         if avg_val_loss < best_val_loss:
@@ -70,12 +77,15 @@ def main() -> None:
     W, B = best_W, best_B
     print(f"Best epoch: {best_epoch} (validation loss: {best_val_loss:.3f})")
     
-    avg_test_loss, test_accuracy = mlp.evaluate(test, W, B)
+
+    input_test, labels_test = mlp.load_batch(test)
+    avg_test_loss, test_accuracy = mlp.evaluate(input_test, labels_test, W, B, treshold)
     print(f"Final Test Loss: {avg_test_loss:.3f}")
     print(f"Final Test Accuracy: {test_accuracy:.2%}")
 
     graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path="lin-justdelete.png")
-    true_labels, model_pred = mlp.obtain_prediction(test, W, B)
+    
+    true_labels, model_pred = mlp.obtain_prediction(input_test, labels_test, W, B, treshold)
     graph.plt_confusion_matrix(true_labels, model_pred, save_path="conf-justdelete.png")
 
 

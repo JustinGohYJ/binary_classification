@@ -118,15 +118,20 @@ def forward_propagation(x, w, b):
 
 
 # binary cross entropy
-def obtain_loss(label, pred) -> float:
+def obtain_loss(labels, preds):
     # prevent breaking log function at 0
-    pred = np.clip(pred.item(0, 0), 1e-15, 1 - 1e-15)
+    preds = np.clip(preds, 1e-15, 1 - 1e-15)
 
-    term1 = label * math.log(pred)
-    term2 = (1 - label) * math.log(1 - pred)
-    loss = -1 * (term1 + term2)
-    return loss
+    term1 = labels * np.log(preds)
+    term2 = (1 - labels) * np.log(1 - preds)
+    
+    loss = -(term1 + term2)
+    return np.mean(loss)
 
+
+def obtain_accuracy(labels, predictions, treshold):
+    accuracy = np.mean((predictions >= treshold) == labels)
+    return accuracy
 
 # formula recap
 # z1 = w1 * x + b1 
@@ -189,22 +194,21 @@ class Momentum:
 
 
 # training loss calculated after
-def full_pass(train, w, b, learning_rate, batch_size, optimizer):
-
-    random.shuffle(train)
-
-    train_amt = len(train)
+def full_pass(input, label, w, b, learning_rate, batch_size, optimizer):
+    train_amt = len(input)
     total_batches = math.ceil(train_amt / batch_size)
 
-    X_train, labels_train = load_batch(train)
-
+    # using random index since data is already loaded
+    # fancy indexing, only for numpy
+    index = np.random.permutation(train_amt)
 
     for batch_number, start in enumerate(range(0, train_amt, batch_size)):
-        X_batch = X_train[start:start + batch_size]
-        labels_batch = labels_train[start:start + batch_size]
+        batch_index = index[start: (start + batch_size)]
+        input_batch = input[batch_index]
+        labels_batch = label[batch_index]
 
         w, b = run_mini_batch(
-            X_batch, labels_batch, w, b, learning_rate, optimizer
+            input_batch, labels_batch, w, b, learning_rate, optimizer
         )
 
         print(
@@ -212,7 +216,7 @@ def full_pass(train, w, b, learning_rate, batch_size, optimizer):
             end="",
             flush=True,
         )
-        
+    print(f"\r{colour.CLEAR}", end="")
     return w, b
 
 
@@ -230,48 +234,17 @@ def run_mini_batch(x, label, w, b, learning_rate, optimizer):
     return w, b
 
 # evaluate average loss and accuracy
-def evaluate(samples, w, b):
-    amt = len(samples)
-    total_loss = 0.0
-    
-    labels = []
-    predictions = []
+def evaluate(input, labels, w, b, treshold):
+    z, a = forward_propagation(input, w, b)
 
-    for path, label in samples:
-        x = img_input(path)
-        z, a = forward_propagation(x, w, b)
-        prediction = a[-1].item(0, 0)
-        total_loss += obtain_loss(label, a[-1])
-        
-        labels.append(label)
-        predictions.append(prediction)
+    avg_loss = obtain_loss(labels, a[-1])
+    accuracy = obtain_accuracy(labels, a[-1], treshold)
 
-    avg_loss = total_loss / amt
-    accuracy = obtain_accuracy(labels, predictions)
     return avg_loss, accuracy
 
 
-# just check bool with the label 
-# 0 is non pizza, 1 is pizza
-def obtain_accuracy(labels, predictions):
-    correct = 0
-
-    for label, prediction in zip(labels, predictions):
-        guess = int(prediction >= 0.5)
-        correct += (guess == label)
-
-    return correct / len(labels)
-
-def obtain_prediction(samples, w, b):
-    labels = []
-    predictions = []
+def obtain_prediction(input, labels, w, b, treshold):
+    z, a = forward_propagation(input, w, b)
+    predictions = (a[-1] >= treshold)
     
-    for path, label in samples:
-        x = img_input(path)
-        z, a = forward_propagation(x, w, b)
-        prediction = (a[-1].item(0, 0) >= 0.5)
-        
-        labels.append(label)
-        predictions.append(prediction)
-
     return labels, predictions
