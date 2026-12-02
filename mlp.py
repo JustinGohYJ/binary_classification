@@ -120,7 +120,7 @@ def forward_propagation(x, w, b, dropout=0.0):
         if dropout == 0.0:
             continue
             
-        dropout_mask[i] = np.random.rand(A[i].shape) < keep_prob
+        dropout_mask[i] = np.random.random(A[i].shape) < keep_prob
         A[i] = (A[i] * dropout_mask[i]) / keep_prob
 
     return Z, A, dropout_mask
@@ -241,7 +241,7 @@ def full_pass(input, label, w, b, learning_rate, batch_size, optimizer, dropout=
 def run_mini_batch(x, label, w, b, learning_rate, optimizer, dropout):
     batch_size = len(x)
 
-    z, a, dropout_mask = forward_propagation(x, w, b)
+    z, a, dropout_mask = forward_propagation(x, w, b, dropout)
     dw, db = back_propagation(x, w, b, z, a, label, dropout_mask, dropout)
     
     dw = [layer / batch_size for layer in dw]
