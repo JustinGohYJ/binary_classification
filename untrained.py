@@ -73,6 +73,7 @@ def main() -> None:
         print(f"Training Accuracy: {train_accuracy:.2%}")
         print(f"Validation Loss: {avg_val_loss:.3f}")
         print(f"Validation Accuracy: {val_accuracy:.2%}")
+        print()
 
     W, B = best_W, best_B
     print(f"Best epoch: {best_epoch} (validation loss: {best_val_loss:.3f})")

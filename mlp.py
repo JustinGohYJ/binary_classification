@@ -54,11 +54,10 @@ def img_input(path) -> np.arary:
 
 def load_batch(batch):
     '''
-    this has the sole purpose of turning
-    1d matrix -> 2d matrix 
+    this has the sole purpose of loading batch into memory
+    this will turn it to numpy array immediately
+    increasing dimensionality by 1
     with each image and label stacking on top of each other
-    by changing the way mini batch work, 
-    they can be run concurrently 
     '''
     img_paths = [path for path, label in batch]
     labels = [label for path, label in batch]
