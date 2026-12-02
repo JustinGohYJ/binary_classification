@@ -33,12 +33,12 @@ def delta_sigmoid(val_a) -> np.array:
     return val_a * (1 - val_a)
 
 
-def relu(val) -> np.array:
-    return np.maximum(0, val)
+def leaky_relu(val) -> np.array:
+    return np.maximum(0.01 * val, val)
 
 
-def delta_relu(val_z) -> np.array:
-    return val_z > 0
+def delta_leaky_relu(val_z) -> np.array:
+    return np.where(val_z > 0, 1.0, 0.01)
 
 
 # Return 1d matrix of pixels of size (size x size x 3)
@@ -116,7 +116,7 @@ def forward_propagation(x, w, b, dropout=0.0):
             dropout_mask[i] = None 
             continue
 
-        A[i] = relu(Z[i])
+        A[i] = leaky_relu(Z[i])
         if dropout == 0.0:
             continue
             
@@ -166,7 +166,7 @@ def back_propagation(x, w, b, z, a, y, dropout_mask, dropout):
         if dropout_mask[i] is not None:
             d_i_a = d_i_a * dropout_mask[i] / keep_prob
     
-        d_z[i] = np.multiply(d_i_a, delta_relu(z[i]))
+        d_z[i] = np.multiply(d_i_a, delta_leaky_relu(z[i]))
         d_w[i] = np.dot(a[i-1].T, d_z[i])
 
     # first layer
@@ -174,7 +174,7 @@ def back_propagation(x, w, b, z, a, y, dropout_mask, dropout):
     if dropout_mask[0] is not None:
         d_first_a = d_first_a * dropout_mask[0] / keep_prob
 
-    d_z[0] = np.multiply(d_first_a, delta_relu(z[0]))
+    d_z[0] = np.multiply(d_first_a, delta_leaky_relu(z[0]))
 
     #reshape input from 1d array to 2d array column vector 
     d_w[0] = np.dot(x.T, d_z[0])
@@ -193,15 +193,16 @@ def update_param(dw, db, w, b, learning_rate):
 
 
 class Momentum:
-    def __init__(self, w, b, beta=0.9):
+    def __init__(self, w, b, beta=0.9, l2_lambda=0.0):
         self.beta = beta
+        self.l2_lambda = l2_lambda
         self.m_w = [np.zeros_like(wi) for wi in w]
         self.m_b = [np.zeros_like(bi) for bi in b]
 
     # heavy ball alg
     def update(self, dw, db, w, b, learning_rate):
         for i in range(len(w)):
-            self.m_w[i] = self.beta * self.m_w[i] + dw[i]
+            self.m_w[i] = self.beta * self.m_w[i] + (dw[i] + self.l2_lambda * w[i])
             w[i] -= learning_rate * self.m_w[i]
 
             self.m_b[i] = self.beta * self.m_b[i] + db[i]

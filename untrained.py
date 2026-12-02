@@ -31,9 +31,11 @@ def main() -> None:
     epoch = 75
     batch_size = 32
     treshold = 0.5
-    dropout_val = 0.8
+    dropout_val = 0.4
     title = sys.argv[1]
+    
     train_losses = []
+    train_accuracy = 0
     val_losses = []
 
     best_val_loss = float('inf')
@@ -42,12 +44,14 @@ def main() -> None:
     best_B = None
 
     print("Loading network & data", flush=True, end="")
-    W, B = mlp.init_network(12288, 10, 4, 1)
-    optimizer = mlp.Momentum(W, B, beta=0.9)
+    W, B = mlp.init_network(12288, 200, 100, 1)
+    optimizer = mlp.Momentum(W, B, beta=0.9, l2_lambda=1e-4)
     input_train, labels_train = mlp.load_batch(train)
     input_val, labels_val = mlp.load_batch(val)
     print(f"\r{colour.CLEAR}", end="")
-
+   
+    # i = 0
+    # while train_accuracy < 99:
     for i in range(epoch):
         # train
         W, B = mlp.full_pass(
@@ -76,6 +80,7 @@ def main() -> None:
         print(f"Validation Loss: {avg_val_loss:.3f}")
         print(f"Validation Accuracy: {val_accuracy:.2%}")
         print()
+        i += 1
 
     W, B = best_W, best_B
     print(f"Best epoch: {best_epoch} (validation loss: {best_val_loss:.3f})")
