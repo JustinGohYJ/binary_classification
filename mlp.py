@@ -97,23 +97,33 @@ def init_network(*layers):
 
 
 # applies relu to all except last
-def forward_propagation(x, w, b):
+def forward_propagation(x, w, b, dropout=0.0):
     mlp_size = len(w)
     Z = [None] * mlp_size
     A = [None] * mlp_size
+    dropout_mask = [None] * mlp_size
     prev_a = None
+    keep_prob = 1 - dropout
 
     for i in range(mlp_size):
         prev_a = A[i - 1] if i !=0 else x 
         
         Z[i] = np.dot(prev_a, w[i]) + b[i]
 
+        # final layer, no dropout
         if i == mlp_size - 1:
-            A[i] = sigmoid(Z[i]) 
-        else:
-            A[i] = relu(Z[i])
+            A[i] = sigmoid(Z[i])
+            dropout_mask[i] = None 
+            continue
 
-    return Z, A
+        A[i] = relu(Z[i])
+        if dropout == 0.0:
+            continue
+            
+        dropout_mask[i] = np.random.rand(A[i].shape) < keep_prob
+        A[i] = (A[i] * dropout_mask[i]) / keep_prob
+
+    return Z, A, dropout_mask
 
 
 # binary cross entropy
@@ -138,10 +148,11 @@ def obtain_accuracy(labels, predictions, treshold):
 # zi = wi * ai-1 + bi
 # ai = sig(zi)
 # y = label
-def back_propagation(x, w, b, z, a, y):
+def back_propagation(x, w, b, z, a, y, dropout_mask, dropout):
     mlp_size = len(w)
     d_z = [None] * mlp_size
     d_w = [None] * mlp_size
+    keep_prob = 1 - dropout
 
     # last layer delta
     d_z[-1] = a[-1] - y
@@ -150,12 +161,19 @@ def back_propagation(x, w, b, z, a, y):
     # hidden layer delta, not including the first
     for i in range(-2, -mlp_size, -1):
         d_i_a = np.dot(d_z[i + 1], w[i + 1].T)
-        d_z[i] = np.multiply(d_i_a, delta_relu(z[i]))
 
+        # handle dropout masks
+        if dropout_mask[i] is not None:
+            d_i_a = d_i_a * dropout_mask[i] / keep_prob
+    
+        d_z[i] = np.multiply(d_i_a, delta_relu(z[i]))
         d_w[i] = np.dot(a[i-1].T, d_z[i])
 
     # first layer
     d_first_a = np.dot(d_z[1], w[1].T)
+    if dropout_mask[0] is not None:
+        d_first_a = d_first_a * dropout_mask[0] / keep_prob
+
     d_z[0] = np.multiply(d_first_a, delta_relu(z[0]))
 
     #reshape input from 1d array to 2d array column vector 
@@ -193,12 +211,12 @@ class Momentum:
 
 
 # training loss calculated after
-def full_pass(input, label, w, b, learning_rate, batch_size, optimizer):
+def full_pass(input, label, w, b, learning_rate, batch_size, optimizer, dropout=0.0):
     train_amt = len(input)
     total_batches = math.ceil(train_amt / batch_size)
 
     # using random index since data is already loaded
-    # fancy indexing, only for numpy
+    # fancy indexing, for numpy
     index = np.random.permutation(train_amt)
 
     for batch_number, start in enumerate(range(0, train_amt, batch_size)):
@@ -207,7 +225,8 @@ def full_pass(input, label, w, b, learning_rate, batch_size, optimizer):
         labels_batch = label[batch_index]
 
         w, b = run_mini_batch(
-            input_batch, labels_batch, w, b, learning_rate, optimizer
+            input_batch, labels_batch, w, b, 
+            learning_rate, optimizer, dropout
         )
 
         print(
@@ -219,11 +238,11 @@ def full_pass(input, label, w, b, learning_rate, batch_size, optimizer):
     return w, b
 
 
-def run_mini_batch(x, label, w, b, learning_rate, optimizer):
+def run_mini_batch(x, label, w, b, learning_rate, optimizer, dropout):
     batch_size = len(x)
 
-    z, a = forward_propagation(x, w, b)
-    dw, db = back_propagation(x, w, b, z, a, label)
+    z, a, dropout_mask = forward_propagation(x, w, b)
+    dw, db = back_propagation(x, w, b, z, a, label, dropout_mask, dropout)
     
     dw = [layer / batch_size for layer in dw]
     db = [np.mean(layer, axis=0) for layer in db]
@@ -234,7 +253,7 @@ def run_mini_batch(x, label, w, b, learning_rate, optimizer):
 
 # evaluate average loss and accuracy
 def evaluate(input, labels, w, b, treshold):
-    z, a = forward_propagation(input, w, b)
+    z, a, dropout_mask = forward_propagation(input, w, b)
 
     avg_loss = obtain_loss(labels, a[-1])
     accuracy = obtain_accuracy(labels, a[-1], treshold)
@@ -243,7 +262,7 @@ def evaluate(input, labels, w, b, treshold):
 
 
 def obtain_prediction(input, labels, w, b, treshold):
-    z, a = forward_propagation(input, w, b)
+    z, a, dropout_mask = forward_propagation(input, w, b)
     predictions = (a[-1] >= treshold)
     
     return labels, predictions

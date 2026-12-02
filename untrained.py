@@ -28,10 +28,11 @@ def main() -> None:
     
     samples = data.build_samples([not_pizza_path, pizza_path])
     train, val, test = data.build_split(samples, data_split)
-    epoch = 100
+    epoch = 75
     batch_size = 32
     treshold = 0.5
-    
+    dropout_val = 0.8
+    title = sys.argv[1]
     train_losses = []
     val_losses = []
 
@@ -41,7 +42,7 @@ def main() -> None:
     best_B = None
 
     print("Loading network & data", flush=True, end="")
-    W, B = mlp.init_network(12288, 100, 64, 1)
+    W, B = mlp.init_network(12288, 10, 4, 1)
     optimizer = mlp.Momentum(W, B, beta=0.9)
     input_train, labels_train = mlp.load_batch(train)
     input_val, labels_val = mlp.load_batch(val)
@@ -52,7 +53,8 @@ def main() -> None:
         W, B = mlp.full_pass(
             input_train, 
             labels_train, 
-            W, B, 0.001, batch_size, optimizer
+            W, B, 0.001, 
+            batch_size, optimizer, dropout=dropout_val
         )
         # judge it after updates
         avg_train_loss, train_accuracy = mlp.evaluate(input_train, labels_train, W, B, treshold)
@@ -84,10 +86,10 @@ def main() -> None:
     print(f"Final Test Loss: {avg_test_loss:.3f}")
     print(f"Final Test Accuracy: {test_accuracy:.2%}")
 
-    graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path="lin-justdelete.png")
+    graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path=f"lin-{title}.png")
     
     true_labels, model_pred = mlp.obtain_prediction(input_test, labels_test, W, B, treshold)
-    graph.plt_confusion_matrix(true_labels, model_pred, save_path="conf-justdelete.png")
+    graph.plt_confusion_matrix(true_labels, model_pred, save_path=f"conf-{title}.png")
 
 
 
