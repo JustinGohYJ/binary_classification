@@ -69,3 +69,7 @@ $$
 \nabla_{W_i}L=A_{i-1}^{T}\delta_i,\qquad
 \nabla_{b_i}L=\delta_i
 $$
+
+## Test-image predictions
+
+After training, `untrained.py` restores the best-validation weights and passes the `test_images` folder to the module-level `write_prediction(folder_path)` helper. It iterates over the folder, skips non-images using `data.valid_image`, resizes valid images to 64 × 64, and prints one `filename: pizza` or `filename: not pizza` line per image.

@@ -4,7 +4,10 @@ import sys
 import mlp
 import graph
 import numpy as np
+from PIL import Image
 from pathlib import Path
+
+PREDICTION_THRESHOLD = 0.5
 
 def main() -> None:
     '''
@@ -17,8 +20,8 @@ def main() -> None:
     #     return
 
     # print(user_type)
-    # epoch = validate_user_num(int, 1, 999, "Enter a suitable epochs")
-    # learning_rate = validate_user_num(float, 0.0001, 1, "Choose the learning rate")
+    # epoch = validate_user_num(int, 1, 100, "Enter a suitable epochs")
+    # learning_rate = validate_user_num(float, 0.0001, 0.01, "Choose the learning rate")
     # data_split = validate_user_datasplit()
     data_split = [70, 20, 10]
 
@@ -30,7 +33,7 @@ def main() -> None:
     train, val, test = data.build_split(samples, data_split)
     epoch = 75
     batch_size = 32
-    treshold = 0.5
+    treshold = PREDICTION_THRESHOLD
     dropout_val = 0.4
     title = sys.argv[1]
     
@@ -44,8 +47,8 @@ def main() -> None:
     best_B = None
 
     print("Loading network & data", flush=True, end="")
-    W, B = mlp.init_network(12288, 200, 100, 1)
-    optimizer = mlp.Momentum(W, B, beta=0.9, l2_lambda=1e-4)
+    W, B = mlp.init_network(12288, 256, 100, 1)
+    optimizer = mlp.Momentum(W, B, beta=0.9, l2_lambda=1e-3)
     input_train, labels_train = mlp.load_batch(train)
     input_val, labels_val = mlp.load_batch(val)
     print(f"\r{colour.CLEAR}", end="")
@@ -80,9 +83,9 @@ def main() -> None:
         print(f"Validation Loss: {avg_val_loss:.3f}")
         print(f"Validation Accuracy: {val_accuracy:.2%}")
         print()
-        i += 1
 
     W, B = best_W, best_B
+
     print(f"Best epoch: {best_epoch} (validation loss: {best_val_loss:.3f})")
     
 
@@ -93,8 +96,41 @@ def main() -> None:
 
     graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path=f"lin-{title}.png")
     
-    true_labels, model_pred = mlp.obtain_prediction(input_test, labels_test, W, B, treshold)
-    graph.plt_confusion_matrix(true_labels, model_pred, save_path=f"conf-{title}.png")
+    model_pred = mlp.obtain_prediction(input_test, W, B, treshold)
+    graph.plt_confusion_matrix(labels_test, model_pred, save_path=f"conf-{title}.png")
+
+    user_input = ""
+    while True:
+        user_input = input("Path to image ('exit' to leave): ")
+        if user_input == "exit":
+            break
+        write_prediction(user_input, W, B)
+
+def write_prediction(path_str, weights, biases) -> None:
+    folder_path = Path(path_str)
+    if not folder_path.is_dir():
+        print("Not valid folder")
+        return
+
+    for image_path in folder_path.iterdir():
+        if not image_path.is_file() or not data.valid_image(image_path):
+            continue
+
+        with Image.open(image_path) as image:
+            image = image.convert("RGB")
+            image = image.resize((64, 64), Image.Resampling.LANCZOS)
+
+            image_input = np.array(image).flatten() / 255
+
+        predictions = mlp.obtain_prediction(
+            image_input,
+            weights,
+            biases,
+            PREDICTION_THRESHOLD,
+        )
+
+        prediction = "pizza" if predictions[0, 0] else "not pizza"
+        print(f"{image_path.name}: {prediction}")
 
 
 

@@ -49,4 +49,3 @@ def plt_confusion_matrix(
     plt.tight_layout()
     if save_path is not None:
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
-    plt.show()

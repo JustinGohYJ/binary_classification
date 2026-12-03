@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import math
 import colour
+import augmentation
 import os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
@@ -242,6 +243,10 @@ def full_pass(input, label, w, b, learning_rate, batch_size, optimizer, dropout=
 def run_mini_batch(x, label, w, b, learning_rate, optimizer, dropout):
     batch_size = len(x)
 
+    # augmentation on half of a batch
+    augment_size = batch_size // 2
+    x[augment_size:] = augmentation.augment_data(x[augment_size:])
+    
     z, a, dropout_mask = forward_propagation(x, w, b, dropout)
     dw, db = back_propagation(x, w, b, z, a, label, dropout_mask, dropout)
     
@@ -262,8 +267,8 @@ def evaluate(input, labels, w, b, treshold):
     return avg_loss, accuracy
 
 
-def obtain_prediction(input, labels, w, b, treshold):
+def obtain_prediction(input, w, b, treshold):
     z, a, dropout_mask = forward_propagation(input, w, b)
     predictions = (a[-1] >= treshold)
     
-    return labels, predictions
+    return predictions
