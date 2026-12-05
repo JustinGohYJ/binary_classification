@@ -8,6 +8,7 @@ import augmentation
 import os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+import time
 
 EULER = 2.718281828459045
 CPU_THREADS = os.cpu_count() or 1
@@ -192,7 +193,7 @@ def update_param(dw, db, w, b, learning_rate):
 
     return w, b
 
-
+# l2 weight decay implemented also  
 class Momentum:
     def __init__(self, w, b, beta=0.9, l2_lambda=0.0):
         self.beta = beta
@@ -203,11 +204,18 @@ class Momentum:
     # heavy ball alg
     def update(self, dw, db, w, b, learning_rate):
         for i in range(len(w)):
-            self.m_w[i] = self.beta * self.m_w[i] + (dw[i] + self.l2_lambda * w[i])
-            w[i] -= learning_rate * self.m_w[i]
 
-            self.m_b[i] = self.beta * self.m_b[i] + db[i]
-            b[i] -= learning_rate * self.m_b[i]
+            np.multiply(self.m_w[i], self.beta, out=self.m_w[i])
+            np.add(self.m_w[i], dw[i], out=self.m_w[i])
+            np.add(self.m_w[i], self.l2_lambda * w[i], out=self.m_w[i])
+
+            np.subtract(w[i], learning_rate * self.m_w[i], out=w[i])
+
+            # bias momentum
+            np.multiply(self.m_b[i], self.beta, out=self.m_b[i])
+            np.add(self.m_b[i], db[i], out=self.m_b[i])
+
+            np.subtract(b[i], learning_rate * self.m_b[i], out=b[i])
 
         return w, b
 
@@ -221,36 +229,43 @@ def full_pass(input, label, w, b, learning_rate, batch_size, optimizer, dropout=
     # fancy indexing, for numpy
     index = np.random.permutation(train_amt)
 
+    full_pass_start = time.perf_counter()
+    
     for batch_number, start in enumerate(range(0, train_amt, batch_size)):
         batch_index = index[start: (start + batch_size)]
         input_batch = input[batch_index]
         labels_batch = label[batch_index]
 
+        input_batch = augmentation.augment_data(input_batch, 0.5)
+
         w, b = run_mini_batch(
-            input_batch, labels_batch, w, b, 
+            input_batch, labels_batch, w, b,
             learning_rate, optimizer, dropout
         )
 
         print(
-            f"\rMini-batch {batch_number + 1}/{total_batches}",
+            f"\rMini-batch {batch_number + 1}/{total_batches} ",
             end="",
-            flush=True,
+            flush=True
         )
+
+    full_pass_time = time.perf_counter() - full_pass_start
+
     print(f"\r{colour.CLEAR}", end="")
+    print(f"Full pass completed in {full_pass_time:.4f}s")
     return w, b
+    
 
 
 def run_mini_batch(x, label, w, b, learning_rate, optimizer, dropout):
     batch_size = len(x)
 
-    # augmentation on half of a batch
-    augment_size = batch_size // 2
-    x[augment_size:] = augmentation.augment_data(x[augment_size:])
-    
     z, a, dropout_mask = forward_propagation(x, w, b, dropout)
+
     dw, db = back_propagation(x, w, b, z, a, label, dropout_mask, dropout)
     
-    dw = [layer / batch_size for layer in dw]
+    for layer in dw:
+        np.multiply(layer, 1 / batch_size, out=layer)
     db = [np.mean(layer, axis=0) for layer in db]
 
     w, b = optimizer.update(dw, db, w, b, learning_rate)

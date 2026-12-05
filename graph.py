@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+from pathlib import Path
 
 def duo_line_graph(
     x_range,
@@ -29,7 +30,9 @@ def duo_line_graph(
     
     plt.tight_layout()
     if save_path is not None:
-        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        folder = Path("plots")
+        folder.mkdir(exist_ok=True)
+        plt.savefig(folder / save_path, dpi=300, bbox_inches="tight")
 
 def plt_confusion_matrix(
     label,
@@ -38,6 +41,7 @@ def plt_confusion_matrix(
     labels=["pizza", "not pizza"],
     save_path=None,
 ):
+    # lazy import 
     from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix
     cm = confusion_matrix(label, pred)
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=labels)
@@ -48,4 +52,6 @@ def plt_confusion_matrix(
     ax.set_title(title)
     plt.tight_layout()
     if save_path is not None:
-        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        folder = Path("plots")
+        folder.mkdir(exist_ok=True)
+        plt.savefig(folder / save_path, dpi=300, bbox_inches="tight")

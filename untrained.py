@@ -1,66 +1,111 @@
 import data
 import colour
-import sys
 import mlp
 import graph
+import sys
 import numpy as np
+import tkinter as tk
+from tkinter import filedialog
 from PIL import Image
 from pathlib import Path
 
+# feel free to experiment with the hyperparameters
 PREDICTION_THRESHOLD = 0.5
+MINI_BATCH_SIZE = 32
+DROPOUT_VALUE = 0.4
+BETA = 0.9
+L2_LAMBDA = 1e-3
+MODEL_SIZE = 12288, 175, 80, 1
+PATH_TO_MODELS = "saved_models"
 
 def main() -> None:
-    '''
-    0: img
-    1: dir
-    -1: invalid
-    '''
-    # user_type = valid_argv(sys.argv)
-    # if user_type == -1:
-    #     return
 
-    # print(user_type)
-    # epoch = validate_user_num(int, 1, 100, "Enter a suitable epochs")
-    # learning_rate = validate_user_num(float, 0.0001, 0.01, "Choose the learning rate")
-    # data_split = validate_user_datasplit()
-    data_split = [70, 20, 10]
+    run_type = validate_argv(sys.argv)
+    if run_type == "invalid":
+        return
 
-    # temp hard code
+    if run_type == "train":
+        weights, biases = train_new_model()
+    elif run_type == "run":
+        weights, biases = load_parameters()
+
+    while weights is not None and biases is not None:
+        path_input = input("Path to image ('exit' to leave): ")
+
+        if path_input == "exit":
+            if run_type != "run":
+                save_parameters(weights, biases)
+            break
+
+        if data.valid_image(Path(path_input)):
+            file_img_prediction(path_input, weights, biases)
+            continue
+
+        folder_img_prediction(path_input, weights, biases)
+    
+    return
+
+
+def load_parameters() -> tuple[list, list]:
+    root = tk.Tk()
+    root.withdraw()
+
+    file_path = filedialog.askopenfilename(
+        initialdir=Path(PATH_TO_MODELS).resolve(),
+        filetypes=[("NumPy model files", "*.npz")]
+    )
+
+    root.destroy()
+
+    if not file_path:
+        return None, None
+
+    model = np.load(file_path, allow_pickle=True)
+
+    W = list(model["W"])
+    B = list(model["B"])
+
+    return W, B
+
+
+def train_new_model():
+    data_split = validate_user_datasplit()
+    print(f"{colour.PURPLE}There's no point choosing a large epoch as the program chooses the best parameters when finished{colour.RESET}")
+    epoch = validate_user_num(int, 1, 500, "Enter a suitable epochs")
+    learning_rate = validate_user_num(float, 0.0001, 0.01, "Choose the learning rate")
+
     not_pizza_path = Path("not_pizza_resized")
     pizza_path = Path("pizza_resized")
-    
-    samples = data.build_samples([not_pizza_path, pizza_path])
-    train, val, test = data.build_split(samples, data_split)
-    epoch = 75
-    batch_size = 32
-    treshold = PREDICTION_THRESHOLD
-    dropout_val = 0.4
-    title = sys.argv[1]
-    
-    train_losses = []
-    train_accuracy = 0
-    val_losses = []
 
+    train_losses = []
+    val_losses = []
     best_val_loss = float('inf')
     best_epoch = 0
     best_W = None
     best_B = None
 
     print("Loading network & data", flush=True, end="")
-    W, B = mlp.init_network(12288, 256, 100, 1)
-    optimizer = mlp.Momentum(W, B, beta=0.9, l2_lambda=1e-3)
+    W, B = mlp.init_network(*MODEL_SIZE)
+    optimizer = mlp.Momentum(W, B, beta=BETA, l2_lambda=L2_LAMBDA)
+    samples = data.build_samples([not_pizza_path, pizza_path])
+    train, val, test = data.build_split(samples, data_split)
+
     input_train, labels_train = mlp.load_batch(train)
     input_val, labels_val = mlp.load_batch(val)
+
+    
+    batch_size = MINI_BATCH_SIZE
+    treshold = PREDICTION_THRESHOLD
+    dropout_val = DROPOUT_VALUE
     print(f"\r{colour.CLEAR}", end="")
-   
-    # i = 0
-    # while train_accuracy < 99:
+    title = input("Key in title for graphs: ")
+
     for i in range(epoch):
         # train
         W, B = mlp.full_pass(
             input_train, 
             labels_train, 
-            W, B, 0.001, 
+            W, B, learning_rate, 
             batch_size, optimizer, dropout=dropout_val
         )
         # judge it after updates
@@ -81,46 +126,67 @@ def main() -> None:
         print(f"Training Loss: {avg_train_loss:.3f}")
         print(f"Training Accuracy: {train_accuracy:.2%}")
         print(f"Validation Loss: {avg_val_loss:.3f}")
-        print(f"Validation Accuracy: {val_accuracy:.2%}")
-        print()
+        print(f"Validation Accuracy: {val_accuracy:.2%}\n")
+
 
     W, B = best_W, best_B
-
     print(f"Best epoch: {best_epoch} (validation loss: {best_val_loss:.3f})")
     
-
+    # test data
     input_test, labels_test = mlp.load_batch(test)
     avg_test_loss, test_accuracy = mlp.evaluate(input_test, labels_test, W, B, treshold)
     print(f"Final Test Loss: {avg_test_loss:.3f}")
     print(f"Final Test Accuracy: {test_accuracy:.2%}")
 
     graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path=f"lin-{title}.png")
-    
     model_pred = mlp.obtain_prediction(input_test, W, B, treshold)
     graph.plt_confusion_matrix(labels_test, model_pred, save_path=f"conf-{title}.png")
+    
+    return W, B
 
-    user_input = ""
-    while True:
-        user_input = input("Path to image ('exit' to leave): ")
-        if user_input == "exit":
-            break
-        write_prediction(user_input, W, B)
 
-def write_prediction(path_str, weights, biases) -> None:
-    folder_path = Path(path_str)
-    if not folder_path.is_dir():
-        print("Not valid folder")
+def save_parameters(weights, bias):
+    user_save = input("Would you like to save the parameters (y/n)? ")
+    if user_save.lower() == 'n':
+        print("Not saving weights")
         return
+    
+    folder = Path("saved_models")
+    folder.mkdir(exist_ok=True)
+    
+    while True:
+        file_name = input("Filename: ")
 
-    for image_path in folder_path.iterdir():
-        if not image_path.is_file() or not data.valid_image(image_path):
+        if (folder / f"{file_name}.npz").exists():
+            print("Filename already exists. Choose another.")
             continue
 
-        with Image.open(image_path) as image:
-            image = image.convert("RGB")
-            image = image.resize((64, 64), Image.Resampling.LANCZOS)
+        break
 
-            image_input = np.array(image).flatten() / 255
+    print("Saving weights...", flush=True, end='\r')
+
+    model_size = len(weights)
+    W_save = np.empty(model_size, dtype=object)
+    B_save = np.empty(model_size, dtype=object)
+
+    for i in range(model_size):
+        W_save[i] = weights[i]
+        B_save[i] = bias[i]
+
+    np.savez(
+        folder / f"{file_name}.npz",
+        W = W_save,
+        B = B_save
+    )
+    print(f"{colour.CLEAR}Completed")
+
+
+def file_img_prediction(image_path, weights, biases) -> None:
+    with Image.open(image_path) as image:
+        image = image.convert("RGB")
+        image = image.resize((64, 64), Image.Resampling.LANCZOS)
+
+        image_input = np.array(image).flatten() / 255
 
         predictions = mlp.obtain_prediction(
             image_input,
@@ -130,8 +196,19 @@ def write_prediction(path_str, weights, biases) -> None:
         )
 
         prediction = "pizza" if predictions[0, 0] else "not pizza"
-        print(f"{image_path.name}: {prediction}")
+        print(f"{Path(image_path).name}: {prediction}")
 
+
+def folder_img_prediction(path_str, weights, biases) -> None:
+    folder_path = Path(path_str)
+    if not folder_path.is_dir():
+        print("Not valid folder or file")
+        return
+
+    for image_path in folder_path.iterdir():
+        if not image_path.is_file() or not data.valid_image(image_path):
+            continue
+        file_img_prediction(image_path, weights, biases)
 
 
 # validate ranged user input for int/float
@@ -175,32 +252,24 @@ def validate_user_datasplit() -> list[int]:
             return [training, validation, test]
 
 
-def valid_argv(argv) -> int:
+def validate_argv(argv) -> int:
 
     # missing / extra argv
     if len(argv) != 2:
         print(f"{colour.RED}Wrong Usage!{colour.RESET}")
-        print(f"Usage: python untrained.py {colour.YELLOW}<path to image(s)>{colour.RESET}")
-        return -1
+        print(f"Usage: python untrained.py {colour.YELLOW}<run or train>{colour.RESET}")
+        return "invalid"
 
-    user_path = Path(argv[1])
-
-    # checks valid dir
-    if not data.valid_file(user_path):
-        if not user_path.is_dir():
-            print(f"{colour.RED}Ensure <path> is a valid file or directory in the parent directory{colour.RESET}")
-            return -1
-
-        # valid folder
-        return 1
-
-    # valid file, invalid image
-    if not data.valid_image(user_path):
-        print(f"{colour.RED}Ensure <file> is a valid image{colour.RESET}")
-        return -1
-
-    # valid image
-    return 0
+    user_type = argv[1]
+    if user_type.lower() == "run":
+        return "run"
+    
+    if user_type.lower() == "train":
+        return "train"
+    
+    print(f"{colour.RED}Wrong Usage!{colour.RESET}")
+    print(f"Usage: python untrained.py {colour.YELLOW}<run or train>{colour.RESET}")
+    return "invalid"
 
 if __name__ == "__main__":
     main()
