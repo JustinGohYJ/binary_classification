@@ -69,7 +69,7 @@ def resize_img_dir(path_np, image_path_np, path_p, image_path_p, img_size) -> No
     return
 
 
-def resize_img(cur_path, new_path, size) -> None:
+def resize_img(cur_path, new_path, size) -> int:
     i = 0
     for item in cur_path.iterdir():
         if not item.is_file():
@@ -85,6 +85,7 @@ def resize_img(cur_path, new_path, size) -> None:
             i += 1
             resized_img = img.resize((size, size), resample=(Image.Resampling.LANCZOS))
             resized_img.save(new_path / f"{i:03d}.png")
+    return i
 
 
 
