@@ -1,6 +1,5 @@
 import numpy as np
 
-
 def mirror_image(images, mask):
     images[mask] = images[mask, :, ::-1, :]
     return images

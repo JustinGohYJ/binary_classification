@@ -1,4 +1,5 @@
 import data
+import user_input
 import colour
 import mlp
 import graph
@@ -9,18 +10,22 @@ from tkinter import filedialog
 from PIL import Image
 from pathlib import Path
 
-# feel free to experiment with the hyperparameters
+# feel free to experiment with these hyperparameters
 PREDICTION_THRESHOLD = 0.5
 MINI_BATCH_SIZE = 32
 DROPOUT_VALUE = 0.4
 BETA = 0.9
 L2_LAMBDA = 1e-3
-MODEL_SIZE = 12288, 175, 80, 1
+IMAGE_SIZE = 64
+MODEL_SIZE = (3 * IMAGE_SIZE * IMAGE_SIZE), 175, 80, 1
+
 PATH_TO_MODELS = "saved_models"
+PATH_TO_PIZZA = "pizza_resized"
+PATH_TO_NOT_PIZZA = "not_pizza_resized"
 
 def main() -> None:
 
-    run_type = validate_argv(sys.argv)
+    run_type = user_input.validate_argv(sys.argv)
     if run_type == "invalid":
         return
 
@@ -69,13 +74,12 @@ def load_parameters() -> tuple[list, list]:
 
 
 def train_new_model():
-    data_split = validate_user_datasplit()
+    data_split = user_input.validate_user_datasplit()
     print(f"{colour.PURPLE}There's no point choosing a large epoch as the program chooses the best parameters when finished{colour.RESET}")
-    epoch = validate_user_num(int, 1, 500, "Enter a suitable epochs")
-    learning_rate = validate_user_num(float, 0.0001, 0.01, "Choose the learning rate")
+    epoch = user_input.validate_user_num(int, 1, 500, "Enter a suitable epochs")
+    learning_rate = user_input.validate_user_num(float, 0.0001, 0.01, "Choose the learning rate")
 
-    not_pizza_path = Path("not_pizza_resized")
-    pizza_path = Path("pizza_resized")
+    not_pizza_path, pizza_path = data.save_usable_dataset(IMAGE_SIZE, PATH_TO_NOT_PIZZA, PATH_TO_PIZZA)
 
     train_losses = []
     val_losses = []
@@ -93,11 +97,11 @@ def train_new_model():
     input_train, labels_train = mlp.load_batch(train)
     input_val, labels_val = mlp.load_batch(val)
 
-    
     batch_size = MINI_BATCH_SIZE
     treshold = PREDICTION_THRESHOLD
     dropout_val = DROPOUT_VALUE
     print(f"\r{colour.CLEAR}", end="")
+    
     title = input("Key in title for graphs: ")
 
     for i in range(epoch):
@@ -122,7 +126,7 @@ def train_new_model():
             best_B = [layer.copy() for layer in B]
             best_val_loss = avg_val_loss
 
-        print(f"Epoch: {i + 1}")
+        print(f"{colour.BLUE}Epoch: {i + 1}{colour.RESET}")
         print(f"Training Loss: {avg_train_loss:.3f}")
         print(f"Training Accuracy: {train_accuracy:.2%}")
         print(f"Validation Loss: {avg_val_loss:.3f}")
@@ -135,8 +139,8 @@ def train_new_model():
     # test data
     input_test, labels_test = mlp.load_batch(test)
     avg_test_loss, test_accuracy = mlp.evaluate(input_test, labels_test, W, B, treshold)
-    print(f"Final Test Loss: {avg_test_loss:.3f}")
-    print(f"Final Test Accuracy: {test_accuracy:.2%}")
+    print(f"Final Test Loss: {colour.GREEN}{avg_test_loss:.3f}{colour.RESET}")
+    print(f"Final Test Accuracy: {colour.GREEN}{test_accuracy:.2%}{colour.RESET}")
 
     graph.duo_line_graph(range(epoch), train_losses, val_losses, save_path=f"lin-{title}.png")
     model_pred = mlp.obtain_prediction(input_test, W, B, treshold)
@@ -211,65 +215,6 @@ def folder_img_prediction(path_str, weights, biases) -> None:
         file_img_prediction(image_path, weights, biases)
 
 
-# validate ranged user input for int/float
-def validate_user_num(type, min, max, message):
-    print("")
-    while True:
-        try:
-            val = type(input(f"{message} [{min} - {max}]: "))
-        except ValueError:
-            print(f"{colour.RED}Invalid input, expected {colour.YELLOW}{type.__name__}{colour.RESET}")
-            continue
-
-        if not min <= val <= max:
-            print(f"{colour.RED}Input must be between {colour.YELLOW}{min} and {max}{colour.RESET}")
-            continue
-
-        return val
-            
-
-# handles datasplit input returns percentage <1
-def validate_user_datasplit() -> list[int]:
-    print("Input a suitable percentage split for the data [Must sum to 100]")
-    print(f"{colour.PURPLE}Training, Validation, Test{colour.RESET}")
-
-    while True:
-        # Force at least 1% in each category
-        total = 100
-        training = validate_user_num(int, 1, total - 2, "Training: ")
-        total -= training
-        validation = validate_user_num(int, 1, total - 1, "Validation: ")
-        test = total - validation
-
-        confirm = input(f"\nConfirm data split {colour.YELLOW}(y/n){colour.RESET}: \n"
-                          f"Training: {training}\n"
-                          f"Validation: {validation}\n"
-                          f"Test: {test}\n"
-                          f"{colour.YELLOW}Answer: {colour.RESET}")
-
-        # defaults no
-        if confirm.lower() == 'y':
-            return [training, validation, test]
-
-
-def validate_argv(argv) -> int:
-
-    # missing / extra argv
-    if len(argv) != 2:
-        print(f"{colour.RED}Wrong Usage!{colour.RESET}")
-        print(f"Usage: python untrained.py {colour.YELLOW}<run or train>{colour.RESET}")
-        return "invalid"
-
-    user_type = argv[1]
-    if user_type.lower() == "run":
-        return "run"
-    
-    if user_type.lower() == "train":
-        return "train"
-    
-    print(f"{colour.RED}Wrong Usage!{colour.RESET}")
-    print(f"Usage: python untrained.py {colour.YELLOW}<run or train>{colour.RESET}")
-    return "invalid"
 
 if __name__ == "__main__":
     main()

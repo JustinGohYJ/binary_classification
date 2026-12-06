@@ -33,6 +33,8 @@ def duo_line_graph(
         folder = Path("plots")
         folder.mkdir(exist_ok=True)
         plt.savefig(folder / save_path, dpi=300, bbox_inches="tight")
+    plt.show()
+
 
 def plt_confusion_matrix(
     label,
@@ -55,3 +57,4 @@ def plt_confusion_matrix(
         folder = Path("plots")
         folder.mkdir(exist_ok=True)
         plt.savefig(folder / save_path, dpi=300, bbox_inches="tight")
+    plt.show()

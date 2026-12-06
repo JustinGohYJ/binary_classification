@@ -4,27 +4,52 @@ import random
 from PIL import Image
 from pathlib import Path
 
-def save_usable_dataset(img_size) -> tuple[Path, Path]:
+def save_usable_dataset(img_size, not_pizza_pathstr, pizza_pathstr) -> tuple[Path, Path]:
     training_dataset = Path(kagglehub.dataset_download("carlosrunner/pizza-not-pizza"))
     training_dataset = training_dataset / "pizza_not_pizza"
 
-    path_np, image_path_np, path_p, image_path_p = create_paths(training_dataset)
+    path_np, image_path_np, path_p, image_path_p = create_paths(training_dataset, not_pizza_pathstr, pizza_pathstr)
     # save resized img to new path
-    non_pizza_amt, pizza_amt = resize_img_dir(path_np, image_path_np, path_p, image_path_p, img_size)
+    resize_img_dir(path_np, image_path_np, path_p, image_path_p, img_size)
+    remove_anomalous_data()
     
-    return image_path_np, image_path_p, non_pizza_amt, pizza_amt
+    return image_path_np, image_path_p
 
 
-def create_paths(path) -> tuple[Path, Path, Path, Path]:
+def remove_anomalous_data():
+    # empty file
+    entries = Path("anomalous_images.txt").read_text(encoding="utf-8").splitlines()
+    if not entries:
+        return
+
+    current_path = Path(entries[0].strip())
+
+    for line in entries[1:]:
+        entry = line.strip()
+        # Ignore blank lines
+        if entry == "":
+            continue
+
+        # folders if not png
+        if not entry.lower().endswith(".png"):
+            current_path = Path(entry)
+            continue
+
+        image_path = current_path / entry
+        if image_path.is_file():
+            image_path.unlink(missing_ok=True)
+
+
+def create_paths(path, not_pizza_pathstr, pizza_pathstr) -> tuple[Path, Path, Path, Path]:
     print("Handling path creation", end='\r')
 
     path_np = path / "not_pizza"
     path_p = path / "pizza"
 
-    image_path_np = Path("not_pizza_resized")
+    image_path_np = Path(not_pizza_pathstr)
     image_path_np.mkdir(exist_ok=True)
 
-    image_path_p = Path("pizza_resized")
+    image_path_p = Path(pizza_pathstr)
     image_path_p.mkdir(exist_ok=True)
 
     print("Path to original dataset files:", path)
@@ -32,7 +57,7 @@ def create_paths(path) -> tuple[Path, Path, Path, Path]:
 
 
 # handles the printing, return the amt for both 
-def resize_img_dir(path_np, image_path_np, path_p, image_path_p, img_size) -> tuple[int, int]:
+def resize_img_dir(path_np, image_path_np, path_p, image_path_p, img_size) -> None:
     print("Handling non pizza files", end='\r', flush=True)
     non_pizza_total = resize_img(path_np, image_path_np, img_size)
     print(f"{colour.BLUE}Total non pizza files: {non_pizza_total}{colour.RESET}")
@@ -41,14 +66,14 @@ def resize_img_dir(path_np, image_path_np, path_p, image_path_p, img_size) -> tu
     pizza_total = resize_img(path_p, image_path_p, img_size)
     print(f"{colour.BLUE}Total pizza files: {pizza_total}{colour.RESET}")
 
-    return non_pizza_total, pizza_total
+    return
 
 
-def resize_img(cur_path, new_path, size) -> int:
+def resize_img(cur_path, new_path, size) -> None:
     i = 0
     for item in cur_path.iterdir():
-        if not valid_file(item):
-            print(f"Skipped {item.name}, not a file",)
+        if not item.is_file():
+            print(f"Skipped {item.name}, not a file")
             continue
 
         if not valid_image(item):
@@ -61,13 +86,6 @@ def resize_img(cur_path, new_path, size) -> int:
             resized_img = img.resize((size, size), resample=(Image.Resampling.LANCZOS))
             resized_img.save(new_path / f"{i:03d}.png")
 
-    return i
-
-
-def valid_file(item) -> bool:
-    if not item.is_file():
-        return False
-    return True
 
 
 def valid_image(item) -> bool:
