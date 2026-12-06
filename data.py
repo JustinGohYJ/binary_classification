@@ -19,6 +19,7 @@ def save_usable_dataset(img_size, not_pizza_pathstr, pizza_pathstr) -> tuple[Pat
 def remove_anomalous_data():
     # empty file
     entries = Path("anomalous_images.txt").read_text(encoding="utf-8").splitlines()
+    deleted_count = 0
     if not entries:
         return
 
@@ -38,6 +39,9 @@ def remove_anomalous_data():
         image_path = current_path / entry
         if image_path.is_file():
             image_path.unlink(missing_ok=True)
+            deleted_count += 1
+    
+    print(f"Deleted {deleted_count} anomalous images")
 
 
 def create_paths(path, not_pizza_pathstr, pizza_pathstr) -> tuple[Path, Path, Path, Path]:
@@ -70,7 +74,7 @@ def resize_img_dir(path_np, image_path_np, path_p, image_path_p, img_size) -> No
 
 
 def resize_img(cur_path, new_path, size) -> int:
-    i = 0
+    img_count = 0
     for item in cur_path.iterdir():
         if not item.is_file():
             print(f"Skipped {item.name}, not a file")
@@ -82,10 +86,10 @@ def resize_img(cur_path, new_path, size) -> int:
 
         # valid image
         with Image.open(item) as img:
-            i += 1
+            img_count += 1
             resized_img = img.resize((size, size), resample=(Image.Resampling.LANCZOS))
-            resized_img.save(new_path / f"{i:03d}.png")
-    return i
+            resized_img.save(new_path / f"{img_count:03d}.png")
+    return img_count
 
 
 

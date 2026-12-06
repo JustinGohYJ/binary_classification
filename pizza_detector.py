@@ -206,7 +206,7 @@ def file_img_prediction(image_path, weights, biases) -> None:
 def folder_img_prediction(path_str, weights, biases) -> None:
     folder_path = Path(path_str)
     if not folder_path.is_dir():
-        print("Not valid folder or file")
+        print("Not valid folder or image")
         return
 
     for image_path in folder_path.iterdir():
