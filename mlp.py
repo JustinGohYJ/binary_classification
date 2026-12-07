@@ -272,6 +272,7 @@ def run_mini_batch(x, label, w, b, learning_rate, optimizer, dropout):
 
     return w, b
 
+
 # evaluate average loss and accuracy
 def evaluate(input, labels, w, b, treshold):
     z, a, dropout_mask = forward_propagation(input, w, b)

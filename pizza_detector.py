@@ -14,7 +14,7 @@ from pathlib import Path
 PREDICTION_THRESHOLD = 0.5
 MINI_BATCH_SIZE = 32
 DROPOUT_VALUE = 0.4
-BETA = 0.9
+MOMENTUM_BETA = 0.9
 L2_LAMBDA = 1e-3
 IMAGE_SIZE = 64
 MODEL_SIZE = (3 * IMAGE_SIZE * IMAGE_SIZE), 175, 80, 1
@@ -90,7 +90,7 @@ def train_new_model():
 
     print("Loading network & data", flush=True, end="")
     W, B = mlp.init_network(*MODEL_SIZE)
-    optimizer = mlp.Momentum(W, B, beta=BETA, l2_lambda=L2_LAMBDA)
+    optimizer = mlp.Momentum(W, B, beta=MOMENTUM_BETA, l2_lambda=L2_LAMBDA)
     samples = data.build_samples([not_pizza_path, pizza_path])
     train, val, test = data.build_split(samples, data_split)
 
