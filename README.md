@@ -151,8 +151,7 @@ Here $\beta=0.9$. Weights use $g_t=\nabla_W L+\lambda W$; biases use $g_t=\nabla
 
 ### Stochastic gradient descent
 
-Stochastic gradient descent (SGD) updates parameters using a gradient estimated from a small subset of training examples rather than computing the gradient over the entire training set for every update. This program uses the mini-batch form of SGD: at the start of each epoch it shuffles training examples, processes batches of 32 (or the smaller remainder batch), averages each batch's gradients, then performs one parameter update. The next epoch reshuffles the training examples. Momentum and L2 regularization modify those mini-batch updates as described below; the separate basic SGD code example from ChatGPT was not used in this program.
-
+Stochastic gradient descent (SGD) updates parameters using a gradient estimated from a small subset of training examples rather than computing the gradient over the entire training set for every update. This program uses the mini-batch form of SGD: at the start of each epoch it shuffles training examples, processes batches of 32 (or the smaller remainder batch), averages each batch's gradients, then performs one parameter update. The next epoch reshuffles the training examples. Momentum and L2 regularization modify those mini-batch updates as described below.
 ## Overfitting countermeasures
 
 ### Dropout masks
