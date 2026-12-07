@@ -42,8 +42,7 @@ The first two layers are hidden layers; the final single unit produces the pizza
 For hidden-layer pre-activation $z$, the network uses leaky ReLU with negative slope 0.01:
 
 $$
-\mathrm{LReLU}(z)=\max(0.01z,z),\qquad
-\mathrm{LReLU}'(z)=\begin{cases}1 & z>0,\\0.01 & z\leq0.\end{cases}
+\mathrm{LReLU}(z)=\max(0.01z,z),\qquad \mathrm{LReLU}'(z)=1\text{ if }z>0,\qquad \mathrm{LReLU}'(z)=0.01\text{ if }z\leq0.
 $$
 
 The output uses sigmoid (implemented as the equivalent tanh expression):
@@ -70,13 +69,9 @@ $$
 Z^{(l)}=A^{(l-1)}W^{(l)}+b^{(l)}.
 $$
 
-For hidden layers, $H^{(l)}=\mathrm{LReLU}(Z^{(l)})$. During training, dropout is applied to hidden activations as described below; the output layer is not dropped:
+For hidden layers, $A^{(l)}=H^{(l)}=\mathrm{LReLU}(Z^{(l)})$ when $l<L$. For the output layer, $A^{(L)}=\sigma(Z^{(L)})$. During training, dropout is applied to hidden activations; the output layer is not dropped. Dropout is disabled for inference and evaluation.
 
-$$
-A^{(l)}=H^{(l)}\quad(l<L),\qquad A^{(L)}=\sigma(Z^{(L)}).
-$$
 
-At inference and evaluation, dropout is disabled.
 
 ## Binary cross-entropy
 
@@ -93,20 +88,13 @@ The implementation clips probabilities to $[10^{-15},1-10^{-15}]$ before taking 
 For a layer parameter $\theta\in\{W^{(l)},b^{(l)}\}$, backpropagation applies the chain rule in three stages, summing over units $j$ in that layer:
 
 $$
-\frac{\partial\ell}{\partial\theta}
-=
-\sum_j
-\frac{\partial\ell}{\partial A_j^{(l)}}
-\frac{\partial A_j^{(l)}}{\partial Z_j^{(l)}}
-\frac{\partial Z_j^{(l)}}{\partial\theta}.
+\frac{\partial\ell}{\partial\theta}=\sum_j\frac{\partial\ell}{\partial A_j^{(l)}}\frac{\partial A_j^{(l)}}{\partial Z_j^{(l)}}\frac{\partial Z_j^{(l)}}{\partial\theta}.
 $$
 
 The middle factor is the activation derivative (including the dropout mask and scale when training with dropout); the final factor gives the affine-layer weight or bias derivative. Define the pre-activation delta as:
 
 $$
-\delta^{(l)}\equiv\frac{\partial\ell}{\partial Z^{(l)}}
-=\frac{\partial\ell}{\partial A^{(l)}}\odot
-\frac{\partial A^{(l)}}{\partial Z^{(l)}}.
+\delta^{(l)}\equiv\frac{\partial\ell}{\partial Z^{(l)}}=\frac{\partial\ell}{\partial A^{(l)}}\odot\frac{\partial A^{(l)}}{\partial Z^{(l)}}.
 $$
 
 For the last layer, let $a=A^{(L)}=\sigma(z)$ and use binary cross-entropy:
@@ -133,14 +121,7 @@ $$
 For a hidden layer, chain through the next affine layer, then the current activation. Where dropout is applied, include the derivative of its masked, scaled activation:
 
 $$
-\frac{\partial\ell}{\partial A^{(l)}}
-=\delta^{(l+1)}(W^{(l+1)})^T,
-\qquad
-\delta^{(l)}
-=\left(\delta^{(l+1)}(W^{(l+1)})^T\right)
-\odot\mathrm{LReLU}'(Z^{(l)})
-\odot\frac{M^{(l)}}{q},
-\quad q=1-p.
+\frac{\partial\ell}{\partial A^{(l)}}=\delta^{(l+1)}(W^{(l+1)})^T,\qquad \delta^{(l)}=\left(\delta^{(l+1)}(W^{(l+1)})^T\right)\odot\mathrm{LReLU}'(Z^{(l)})\odot\frac{M^{(l)}}{q},\quad q=1-p.
 $$
 
 Without dropout, omit $M^{(l)}/q$. For $Z^{(l)}=A^{(l-1)}W^{(l)}+b^{(l)}$, the affine derivatives are $\partial Z^{(l)}/\partial W^{(l)}=A^{(l-1)}$ and $\partial Z^{(l)}/\partial b^{(l)}=1$. Across a batch of $m$ examples, this yields:
@@ -189,22 +170,13 @@ The same mask and scaling are applied to the corresponding hidden-layer gradient
 For each mini-batch, L2 regularization adds a penalty on weights (not biases) to the data loss:
 
 $$
-L_{\mathrm{reg}}
-=
-L_{\mathrm{data}}
-+\frac{\lambda}{2}\sum_{l=1}^{L}\left\|W^{(l)}\right\|_F^2.
+L_{\mathrm{reg}}=L_{\mathrm{data}}+\frac{\lambda}{2}\sum_{l=1}^{L}\sum_{i,j}\left(W_{ij}^{(l)}\right)^2.
 $$
 
 Its gradients are:
 
 $$
-\nabla_{W^{(l)}}L_{\mathrm{reg}}
-=
-\nabla_{W^{(l)}}L_{\mathrm{data}}+\lambda W^{(l)},
-\qquad
-\nabla_{b^{(l)}}L_{\mathrm{reg}}
-=
-\nabla_{b^{(l)}}L_{\mathrm{data}}.
+\nabla_{W^{(l)}}L_{\mathrm{reg}}=\nabla_{W^{(l)}}L_{\mathrm{data}}+\lambda W^{(l)},\qquad \nabla_{b^{(l)}}L_{\mathrm{reg}}=\nabla_{b^{(l)}}L_{\mathrm{data}}.
 $$
 
 With the heavy-ball optimizer, the regularized gradients enter the weight velocity, while the bias velocity uses only its data-gradient:
@@ -271,9 +243,7 @@ Images not selected in the first $k$ examples are unchanged. The three transform
 - **Vectorization:** Each mini-batch is stacked into a 2D array: examples are rows, features are columns. For a batch of $m$ images, the input is $X\in\mathbb{R}^{m\times12{,}288}$. The batch dimension counts examples; it does not add features to an image. One matrix multiplication applies a layer to every example:
 
   $$
-  Z=XW+b,\qquad
-  (m\times n_{in})(n_{in}\times n_{out})+(1\times n_{out})
-  =m\times n_{out},
+  Z=XW+b,\qquad (m\times n_{in})(n_{in}\times n_{out})+(1\times n_{out})=m\times n_{out}.
   $$
 
   where NumPy broadcasts the bias row across all $m$ examples. The same operation applies to the next layer, so a whole batch passes through the network without a Python loop over examples. NumPy performs the elementwise activations and loss over those arrays.
