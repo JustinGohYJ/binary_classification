@@ -168,6 +168,10 @@ $$
 
 Here $\beta=0.9$. Weights use $g_t=\nabla_W L+\lambda W$; biases use $g_t=\nabla_b L$ without L2 regularization. The velocity arrays persist across mini-batches and epochs.
 
+### Stochastic gradient descent
+
+Stochastic gradient descent (SGD) updates parameters using a gradient estimated from a small subset of training examples rather than computing the gradient over the entire training set for every update. This program uses the mini-batch form of SGD: at the start of each epoch it shuffles training examples, processes batches of 32 (or the smaller remainder batch), averages each batch's gradients, then performs one parameter update. The next epoch reshuffles the training examples. Momentum and L2 regularization modify those mini-batch updates as described below; the separate basic SGD code example from ChatGPT was not used in this program.
+
 ## Overfitting countermeasures
 
 ### Dropout masks
@@ -288,3 +292,18 @@ Images not selected in the first $k$ examples are unchanged. The three transform
 ## Training evaluation
 
 Each epoch reports training and validation loss/accuracy. The model weights with the lowest validation loss are retained; after training, those weights are evaluated on the held-out test split. The program plots training/validation loss and a test confusion matrix (actual classes as rows, predicted classes as columns).
+
+## AI assistance and acknowledgements
+
+Some project content was developed with AI assistance, using information and direction supplied by the author. GPT-6-Luna was used through the OMP harness for code/documentation assistance and sanity checks before potentially disruptive runs; these checks are guidance, not proof that code is safe. GPT-6-Luna and ChatGPT were also used through a web browser for:
+
+- Ideas for horizontal-mirroring and contrast-adjustment augmentation, and a suggestion to change the hidden-layer activation.
+- Explanations and help with backpropagation, momentum, and L2 weight regularization.
+- A basic SGD code example from ChatGPT; that code was not used in the program.
+- GPT-6-Luna-generated performance-counter optimization code, used only for testing and not included in the program.
+
+The dropout-mask algorithm was informed by [this video](https://youtu.be/D8PJAL-MZv8).
+
+## License
+
+This project is licensed under the MIT License; see [LICENSE](LICENSE) for the complete terms.
