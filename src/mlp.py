@@ -3,8 +3,8 @@ from pathlib import Path
 
 import numpy as np
 import math
-import colour
-import augmentation
+from . import colour
+from . import augmentation
 import os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
@@ -127,22 +127,6 @@ def forward_propagation(x, w, b, dropout=0.0):
 
     return Z, A, dropout_mask
 
-
-# binary cross entropy
-def obtain_loss(labels, preds):
-    # prevent breaking log function at 0
-    preds = np.clip(preds, 1e-15, 1 - 1e-15)
-
-    term1 = labels * np.log(preds)
-    term2 = (1 - labels) * np.log(1 - preds)
-    
-    loss = -(term1 + term2)
-    return np.mean(loss)
-
-
-def obtain_accuracy(labels, predictions, treshold):
-    accuracy = np.mean((predictions >= treshold) == labels)
-    return accuracy
 
 # formula recap
 # z1 = w1 * x + b1 
@@ -271,6 +255,23 @@ def run_mini_batch(x, label, w, b, learning_rate, optimizer, dropout):
     w, b = optimizer.update(dw, db, w, b, learning_rate)
 
     return w, b
+
+
+# binary cross entropy
+def obtain_loss(labels, preds):
+    # prevent breaking log function at 0
+    preds = np.clip(preds, 1e-15, 1 - 1e-15)
+
+    term1 = labels * np.log(preds)
+    term2 = (1 - labels) * np.log(1 - preds)
+    
+    loss = -(term1 + term2)
+    return np.mean(loss)
+
+
+def obtain_accuracy(labels, predictions, treshold):
+    accuracy = np.mean((predictions >= treshold) == labels)
+    return accuracy
 
 
 # evaluate average loss and accuracy

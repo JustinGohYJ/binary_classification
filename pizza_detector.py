@@ -1,8 +1,4 @@
-import data
-import user_input
-import colour
-import mlp
-import graph
+from src import data, user_input, colour, mlp, graph
 import sys
 import numpy as np
 import tkinter as tk
@@ -213,7 +209,6 @@ def folder_img_prediction(path_str, weights, biases) -> None:
         if not image_path.is_file() or not data.valid_image(image_path):
             continue
         file_img_prediction(image_path, weights, biases)
-
 
 
 if __name__ == "__main__":

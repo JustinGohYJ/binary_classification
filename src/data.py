@@ -1,5 +1,5 @@
 import kagglehub
-import colour
+from . import colour
 import random
 from PIL import Image
 from pathlib import Path
@@ -17,8 +17,7 @@ def save_usable_dataset(img_size, not_pizza_pathstr, pizza_pathstr) -> tuple[Pat
 
 
 def remove_anomalous_data():
-    # empty file
-    entries = Path("anomalous_images.txt").read_text(encoding="utf-8").splitlines()
+    entries = (Path(__file__).parent / "anomalous_images.txt").read_text(encoding="utf-8").splitlines()
     deleted_count = 0
     if not entries:
         return

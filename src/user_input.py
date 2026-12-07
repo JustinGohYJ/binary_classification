@@ -1,4 +1,4 @@
-import colour
+from . import colour
 
 # validate ranged user input for int/float
 def validate_user_num(type, min, max, message):
@@ -46,7 +46,7 @@ def validate_argv(argv) -> int:
     # missing / extra argv
     if len(argv) != 2:
         print(f"{colour.RED}Wrong Usage!{colour.RESET}")
-        print(f"Usage: python untrained.py {colour.YELLOW}<run or train>{colour.RESET}")
+        print(f"Usage: python pizza_detector.py {colour.YELLOW}<run or train>{colour.RESET}")
         return "invalid"
 
     user_type = argv[1]
@@ -57,5 +57,5 @@ def validate_argv(argv) -> int:
         return "train"
 
     print(f"{colour.RED}Wrong Usage!{colour.RESET}")
-    print(f"Usage: python untrained.py {colour.YELLOW}<run or train>{colour.RESET}")
+    print(f"Usage: python pizza_detector.py {colour.YELLOW}<run or train>{colour.RESET}")
     return "invalid"
