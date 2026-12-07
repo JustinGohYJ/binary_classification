@@ -42,8 +42,8 @@ The first two layers are hidden layers; the final single unit produces the pizza
 For hidden-layer pre-activation $z$, the network uses leaky ReLU with negative slope 0.01:
 
 $$
-\operatorname{LReLU}(z)=\max(0.01z,z),\qquad
-\operatorname{LReLU}'(z)=\begin{cases}1 & z>0,\\0.01 & z\leq0.\end{cases}
+\mathrm{LReLU}(z)=\max(0.01z,z),\qquad
+\mathrm{LReLU}'(z)=\begin{cases}1 & z>0,\\0.01 & z\leq0.\end{cases}
 $$
 
 The output uses sigmoid (implemented as the equivalent tanh expression):
@@ -70,7 +70,7 @@ $$
 Z^{(l)}=A^{(l-1)}W^{(l)}+b^{(l)}.
 $$
 
-For hidden layers, $H^{(l)}=\operatorname{LReLU}(Z^{(l)})$. During training, dropout is applied to hidden activations as described below; the output layer is not dropped:
+For hidden layers, $H^{(l)}=\mathrm{LReLU}(Z^{(l)})$. During training, dropout is applied to hidden activations as described below; the output layer is not dropped:
 
 $$
 A^{(l)}=H^{(l)}\quad(l<L),\qquad A^{(L)}=\sigma(Z^{(L)}).
@@ -138,7 +138,7 @@ $$
 \qquad
 \delta^{(l)}
 =\left(\delta^{(l+1)}(W^{(l+1)})^T\right)
-\odot\operatorname{LReLU}'(Z^{(l)})
+\odot\mathrm{LReLU}'(Z^{(l)})
 \odot\frac{M^{(l)}}{q},
 \quad q=1-p.
 $$
@@ -248,7 +248,7 @@ $$
 For brightness, sample an independent per-image multiplier $s_i\sim U[0.8,1.2]$, multiply every RGB pixel by it, and clip to the valid range:
 
 $$
-X'_{i,h,w,c}=\operatorname{clip}\left(s_iX_{i,h,w,c},0,1\right).
+X'_{i,h,w,c}=\mathrm{clip}\left(s_iX_{i,h,w,c},0,1\right).
 $$
 
 For contrast, first compute that image's mean across height, width, and color channels:
@@ -261,7 +261,7 @@ Then sample an independent $t_i\sim U[0.8,1.2]$, scale each pixel's deviation fr
 
 $$
 X'_{i,h,w,c}
-=\operatorname{clip}\left(\mu_i+t_i(X_{i,h,w,c}-\mu_i),0,1\right).
+:=\mathrm{clip}\left(\mu_i+t_i(X_{i,h,w,c}-\mu_i),0,1\right).
 $$
 
 Images not selected in the first $k$ examples are unchanged. The three transforms apply to disjoint groups; all calculations use the RGB pixel values scaled to $[0,1]$.
