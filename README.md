@@ -160,7 +160,7 @@ Stochastic gradient descent (SGD) updates parameters using a gradient estimated 
 Training uses dropout probability $p=0.4$ on the two hidden activations. For each activation, independently draw a random value and retain it when it is below $q=1-p$. The retained activations are scaled during training (inverted dropout):
 
 $$
-M=\mathbf{1}[U<q],\qquad A_{drop}=H\odot M/q.
+M=\mathbf{1}[U\lt q],\qquad A_{\mathrm{drop}}=H\odot\frac{M}{q}.
 $$
 
 The same mask and scaling are applied to the corresponding hidden-layer gradient during backpropagation. The output layer is never dropped; evaluation and prediction run without dropout.
@@ -240,24 +240,31 @@ Images not selected in the first $k$ examples are unchanged. The three transform
 
 ## Speed techniques
 
-- **Vectorization:** Each mini-batch is stacked into a 2D array: examples are rows, features are columns. For a batch of $m$ images, the input is $X\in\mathbb{R}^{m\times12{,}288}$. The batch dimension counts examples; it does not add features to an image. One matrix multiplication applies a layer to every example:
+### Vectorization
 
-  $$
-  Z=XW+b,\qquad (m\times n_{in})(n_{in}\times n_{out})+(1\times n_{out})=m\times n_{out}.
-  $$
+Each mini-batch is stacked into a 2D array: examples are rows, features are columns. For a batch of $m$ images, the input is $X\in\mathbb{R}^{m\times12{,}288}$. The batch dimension counts examples; it does not add features to an image. One matrix multiplication applies a layer to every example:
 
-  where NumPy broadcasts the bias row across all $m$ examples. The same operation applies to the next layer, so a whole batch passes through the network without a Python loop over examples. NumPy performs the elementwise activations and loss over those arrays.
+$$
+Z=XW+b,\qquad (m\times n_{in})(n_{in}\times n_{out})+(1\times n_{out})=m\times n_{out}.
+$$
 
-  Backpropagation also combines the batch axis with matrix multiplication. Each row of $\delta$ contains one example's layer error; multiplying by the transposed previous activations adds that example's contribution to each weight gradient:
+NumPy broadcasts the bias row across all $m$ examples. The same operation applies to each layer, so a whole batch passes through the network without a Python loop over examples. NumPy performs the elementwise activations and loss over those arrays.
 
-  $$
-  \nabla_W L=\frac{A^T\delta}{m},\qquad
-  \nabla_b L=\frac{1}{m}\sum_{i=1}^{m}\delta_i.
-  $$
+Backpropagation combines the batch axis with matrix multiplication. Each row of $\delta$ contains one example's layer error; multiplying by the transposed previous activations adds that example's contribution to each weight gradient:
 
-  The division by $m$ is the mini-batch mean: it averages the per-example gradient contributions, not the input dimensions. The last, smaller batch is averaged by its own actual size.
-- **Threaded image loading:** `ThreadPoolExecutor` loads and converts batch images concurrently, using up to the available CPU thread count.
-- **In-place optimizer operations:** NumPy `out=` updates scale and accumulate velocity arrays and update weights/biases in place, reusing their allocated storage.
+$$
+\nabla_W L=\frac{A^T\delta}{m},\qquad \nabla_b L=\frac{1}{m}\sum_{i=1}^{m}\delta_i.
+$$
+
+Dividing by $m$ averages per-example gradient contributions, not input dimensions. The last, smaller batch is averaged by its actual size.
+
+### Threaded image loading
+
+`ThreadPoolExecutor` loads and converts batch images concurrently, using up to the available CPU thread count.
+
+### In-place optimizer operations
+
+NumPy `out=` updates scale and accumulate velocity arrays and update weights/biases in place, reusing their allocated storage.
 
 ## Training evaluation
 
