@@ -4,6 +4,16 @@ A binary image classifier implemented as a NumPy multilayer perceptron (MLP). It
 
 ## Usage
 
+### Dependencies
+
+Install the third-party Python packages from the project root:
+
+```sh
+python -m pip install numpy Pillow kagglehub matplotlib scikit-learn
+```
+
+The project also uses Tkinter for the saved-model file picker; it is included with many Python installations but may need to be installed separately on Linux.
+
 Run commands from the project root so dataset, model, and plot paths resolve correctly:
 
 ```sh

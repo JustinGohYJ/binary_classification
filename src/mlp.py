@@ -10,7 +10,6 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import time
 
-EULER = 2.718281828459045
 CPU_THREADS = os.cpu_count() or 1
 
 # for sigmoid
