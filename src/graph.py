@@ -40,7 +40,7 @@ def plt_confusion_matrix(
     label,
     pred,
     title="Test Confusion Matrix",
-    labels=["pizza", "not pizza"],
+    labels=["not pizza", "pizza"],
     save_path=None,
 ):
     # lazy import 
