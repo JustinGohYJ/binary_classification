@@ -173,6 +173,14 @@ $$
 L_{\mathrm{reg}}=L_{\mathrm{data}}+\frac{\lambda}{2}\sum_{l=1}^{L}\sum_{i,j}\left(W_{ij}^{(l)}\right)^2.
 $$
 
+For a single weight, differentiating the quadratic penalty gives:
+
+$$
+\frac{\partial}{\partial W}\left(\frac{\lambda}{2}W^2\right)=\lambda W.
+$$
+
+Applying this elementwise to every weight matrix gives the L2 gradient term $\lambda W^{(l)}$.
+
 Its gradients are:
 
 $$
