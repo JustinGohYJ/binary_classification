@@ -277,17 +277,6 @@ NumPy `out=` updates scale and accumulate velocity arrays and update weights/bia
 
 Each epoch reports training and validation loss/accuracy. The model weights with the lowest validation loss are retained; after training, those weights are evaluated on the held-out test split. The program plots training/validation loss and a test confusion matrix (actual classes as rows, predicted classes as columns).
 
-## AI assistance and acknowledgements
-
-Some project content was developed with AI assistance, using information and direction supplied by the author. GPT-6-Luna was used through the OMP harness for code/documentation assistance and sanity checks before potentially disruptive runs; these checks are guidance, not proof that code is safe. GPT-6-Luna and ChatGPT were also used through a web browser for:
-
-- Ideas for applying horizontal-mirroring, brightness-adjustment and contrast-adjustment augmentation mask
-- A suggestion to change the hidden-layer activation function.
-- Explanations and theorhetical help with backpropagation, momentum, and L2 weight regularization.
-- A basic SGD matrix explanation from ChatGPT.
-- GPT-6-Luna-generated time-performance-counter optimization code, used only for testing and not included in the program.
-
-The dropout-mask algorithm was informed by [this video](https://youtu.be/D8PJAL-MZv8).
 
 ## License
 

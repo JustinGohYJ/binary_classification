@@ -2,3 +2,5 @@ not_pizza_resized/
 pizza_resized/
 __pycache__/
 *.png
+*.md
+!README.md
