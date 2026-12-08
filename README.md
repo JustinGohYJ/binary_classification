@@ -281,10 +281,11 @@ Each epoch reports training and validation loss/accuracy. The model weights with
 
 Some project content was developed with AI assistance, using information and direction supplied by the author. GPT-6-Luna was used through the OMP harness for code/documentation assistance and sanity checks before potentially disruptive runs; these checks are guidance, not proof that code is safe. GPT-6-Luna and ChatGPT were also used through a web browser for:
 
-- Ideas for horizontal-mirroring and contrast-adjustment augmentation, and a suggestion to change the hidden-layer activation.
-- Explanations and help with backpropagation, momentum, and L2 weight regularization.
-- A basic SGD code example from ChatGPT; that code was not used in the program.
-- GPT-6-Luna-generated performance-counter optimization code, used only for testing and not included in the program.
+- Ideas for applying horizontal-mirroring, brightness-adjustment and contrast-adjustment augmentation mask
+- A suggestion to change the hidden-layer activation function.
+- Explanations and theorhetical help with backpropagation, momentum, and L2 weight regularization.
+- A basic SGD matrix explanation from ChatGPT.
+- GPT-6-Luna-generated time-performance-counter optimization code, used only for testing and not included in the program.
 
 The dropout-mask algorithm was informed by [this video](https://youtu.be/D8PJAL-MZv8).
 
